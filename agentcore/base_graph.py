@@ -51,7 +51,7 @@ class BaseGraph:
         return parent_state
     
     # =========================================================
-    # Internal registration methods (override if needed)
+    # Internal registration methods 
     # =========================================================
     def _register_all_nodes(self):
         for node_name, fn in self.nodes:
@@ -72,7 +72,45 @@ class BaseGraph:
         """Register all static (direct) edges."""
         for src, dst in self.direct_edges:
             self.graph.add_edge(src, dst)
-
+    # =========================================================
+    # External registration methods
+    # =========================================================
+    def register_subgraph(self, subgraph, state_mapping: Dict[str, Dict[str, Dict[str, str]]]):
+        """
+        Register a subgraph with automatic state mapping.
+        
+        Args:
+            subgraph: Compiled LangGraph subgraph
+            state_mapping: Dictionary mapping scenarios to input/output mappings
+                        Format: {
+                            "scenario_name": {
+                                "input": {"parent_field": "subgraph_field"},
+                                "output": {"subgraph_field": "parent_field"}
+                            }
+                        }
+        
+        Returns:
+            A callable that handles mapping automatically
+        """
+        def wrapped_subgraph(scenario: str, state: dict) -> dict:
+            """Invoke subgraph with automatic state mapping."""
+            mapping = state_mapping.get(scenario)
+            
+            if not mapping:
+                raise ValueError(f"Scenario '{scenario}' not found in state_mapping")
+            
+            # Map input
+            subgraph_input = self._map_input_state(state, mapping["input"])
+            
+            # Invoke subgraph
+            result_state = subgraph.invoke(subgraph_input)
+            
+            # Map output
+            parent_update = self._map_output_state(result_state, mapping["output"])
+            
+            return parent_update
+        
+        return wrapped_subgraph
     # =========================================================
     # Core compile method
     # =========================================================
