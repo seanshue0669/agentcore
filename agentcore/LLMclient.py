@@ -8,26 +8,23 @@ class LLMClient:
     Minimal, stateless wrapper for OpenAI Chat Completions API.
     Handles only communication (input/output), not prompt formatting or parsing.
     """
-
-    def __init__(self, api_key: str, default_config: Dict[str, Any]):
+    def __init__(self, api_key: str, default_config: Dict[str, Any], base_url: str = None):
         """
         Initialize the LLM client.
-
+        
         Args:
-            api_key (str): OpenAI API key.
-            default_config (dict): Default configuration shared across requests.
-                                   Example:
-                                   {
-                                       "model": "gpt-5.1",
-                                       "temperature": 0.3,
-                                       "top_p": 1,
-                                       "presence_penalty": 0,
-                                       "frequency_penalty": 0,
-                                       "response_format": {"type": "text"}
-                                   }
+            api_key (str): API key for authentication. 
+                        For Ollama, can use empty string "".
+            default_config (dict): Default configuration for model calls.
+            base_url (str, optional): Custom API endpoint. 
+                                    For OpenAI: None (default)
+                                    For Ollama: "http://localhost:11434/v1"
         """
         self.api_key = api_key
-        self.client = OpenAI(api_key=self.api_key)
+        self.client = OpenAI(
+            api_key=self.api_key,
+            base_url=base_url
+        )
         self.default_config = default_config
 
     def update_config(self, new_config: Dict[str, Any]) -> None:
